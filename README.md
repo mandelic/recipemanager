@@ -1,5 +1,7 @@
 # Recipe Manager API
 
+> 🍰 **Recepti** – aplikacija za spremanje i ispis recepata za kolače: [upute](desktop/README.md)
+
 This is a **Recipe Manager API** that allows you to manage recipes, components, steps, ingredients, and users. You can perform CRUD (Create, Read, Update, Delete) operations on recipes, components, steps, ingredients, and user accounts.
 
 ## Endpoints Overview

@@ -1,47 +1,29 @@
-# Recepti (lokalna aplikacija za kolače)
+# Recepti
 
-Lokalna aplikacija za spremanje recepata (fokus na balkanske kolače) i ispis u PDF/TXT za fasciklu.
-Ne treba baza ni internet – svaki recept je jedna JSON datoteka u `~/Recepti/recepti/`.
+Aplikacija za spremanje recepata za kolače i ispis u PDF za fasciklu.
+Radi na računalu, bez interneta.
 
-## Što zna (backend)
-- Recept: naziv, vrsta, opis, izvor, pleh/kalup, količina, priprema, hlađenje, težina, oznake, omiljeni, ocjena
-- Sastavni dijelovi (kore, krema, fil, glazura…), svaki sa sastojcima, postupkom, pečenjem i napomenom
-- Slaganje i završna obrada, savjeti, čuvanje
-- Pretraga bez kvačica, po sastojcima ("orasi"), vrsti, oznaci, omiljenima; hrvatska abeceda
-- Preračunavanje na drugi pleh/kalup (po površini)
-- Popis za kupnju za više recepata (zbraja g/dag/kg i ml/dl/l)
-- Ispis: PDF (A4, širi lijevi rub za bušilicu, svaki recept na novoj stranici), TXT, zbirka svih recepata
+## Pokretanje
 
-Primjeri ispisa: [`primjeri-ispisa/`](primjeri-ispisa/)
+Dvoklik na `desktop/build/app/Recepti.app`.
 
-## Otvaranje aplikacije
-```bash
-./gradlew :desktop:run
-```
-Ili napravi Mac aplikaciju koja se otvara dvoklikom (nastaje u `desktop/build/app/Recepti.app`, može se prebaciti u Applications):
+Ako je nema, napravi je ovom naredbom:
+
 ```bash
 ./gradlew :desktop:packageApp
 ```
-Tema (gumb **◐ Tema** desno u alatnoj traci): *Prati sustav* (zadano, mijenja se zajedno s macOS-om), *Svijetla* ili *Tamna*. Odabir se pamti. Pregled ispisa uvijek ostaje bijel jer prikazuje papir.
 
-Tipkovnica (popis i u aplikaciji: gumb **⌨ Prečaci** ili F1):
-- Tab ide polje po polje, uključujući „+ sastojak” i „+ korak” (Enter ih aktivira)
-- Enter u sastojku ili koraku doda novi redak; Enter u praznom zadnjem retku ga makne i prijeđe dalje (sastojci → postupak → pečenje)
-- ⇧Enter novi red unutar koraka; ⌥↑/⌥↓ pomiče redak; ⌘⌫ briše redak
-- ⌘N novi recept, ⌘⇧N novi dio, ⌘S spremi, ⌘D kopija, ⌘P ispis PDF, ⌘F traži, ⌘L popis recepata
-- Vremena se mogu upisati kao raspon: `10-12` (ispis: 10–12 min); veličina pleha nije obavezna
+## Kako se koristi
 
-## Naredbeni redak (bez sučelja)
-```bash
-./gradlew :desktop:run --args="primjeri"
-./gradlew :desktop:run --args="izvoz čupavci pdf"
-./gradlew :desktop:run --args="pleh čupavci 20 30"
-./gradlew :desktop:run --args="zbirka pdf"
-./gradlew :desktop:run --args="kupnja čupavci kremšnite"
-```
-Ispisi se spremaju u `~/Recepti/izvoz/`. Mapa podataka se mijenja s `RECEPTI_HOME=/neka/mapa`.
+1. **+ Novi** i upiši recept
+2. **Spremi** (⌘S)
+3. **Ispis PDF** (⌘P)
 
-## Testovi
-```bash
-./gradlew :desktop:test
-```
+Desno se odmah vidi kako će recept izgledati na papiru.
+
+Svi prečaci: gumb **⌨ Prečaci** ili F1.
+
+## Gdje su recepti
+
+- Recepti: `~/Recepti/recepti/`
+- PDF-ovi: `~/Recepti/izvoz/`

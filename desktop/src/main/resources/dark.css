@@ -1,0 +1,20 @@
+/* Tamna tema: dodaje se preko app.css. Stranice u pregledu ispisa ostaju bijele (to je papir). */
+.root {
+    -fx-base: #3b3836;
+    -fx-background: #1f1e1d;
+    -fx-control-inner-background: #2a2827;
+    -fx-control-inner-background-alt: #2f2d2c;
+    -fx-accent: #b8714c;
+    -fx-focus-color: #d08a63;
+    -fx-faint-focus-color: #d08a6322;
+    -fx-default-button: #8b4a2b;
+    -fx-prompt-text-fill: #a39d98;
+    -fx-selection-bar-non-focused: #4a4542;
+}
+.section, .step-number { -fx-text-fill: #e3a582; }
+.subsection, .field-label, .status { -fx-text-fill: #bdb7b2; }
+.hint, .recipe-cell-sub { -fx-text-fill: #908a85; }
+.error { -fx-text-fill: #ff8a7a; }
+.preview, .preview > .viewport, .preview-pages { -fx-background-color: #151413; }
+.preview-page { -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.6), 14, 0, 0, 3); }
+.separator *.line { -fx-border-color: #4a4643 transparent transparent transparent; }

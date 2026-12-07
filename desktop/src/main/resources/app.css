@@ -1,0 +1,18 @@
+.root { -fx-font-size: 13px; }
+.section { -fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #8B4A2B; }
+.subsection { -fx-font-weight: bold; -fx-text-fill: #555555; -fx-padding: 4 0 0 0; }
+.hint { -fx-text-fill: #888888; -fx-font-size: 11.5px; }
+.field-label { -fx-text-fill: #555555; }
+.title-field { -fx-font-size: 16px; -fx-font-weight: bold; }
+.small-button { -fx-padding: 3 7; -fx-font-size: 11px; }
+.step-number { -fx-text-fill: #8B4A2B; -fx-font-weight: bold; }
+.component > .title { -fx-font-weight: bold; }
+.preview, .preview > .viewport { -fx-background-color: #E6E2DD; }
+.preview-pages { -fx-background-color: #E6E2DD; }
+.preview-page { -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.22), 12, 0, 0, 2); }
+.status { -fx-padding: 5 12; -fx-text-fill: #555555; -fx-font-size: 12px; }
+.recipe-cell-title { -fx-font-weight: bold; }
+.recipe-cell-sub { -fx-text-fill: #888888; -fx-font-size: 11px; }
+.list-cell:selected .recipe-cell-title, .list-cell:selected .recipe-cell-sub { -fx-text-fill: white; }
+.primary { -fx-font-weight: bold; }
+.error { -fx-text-fill: #B03A2E; }

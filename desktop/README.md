@@ -1,29 +1,24 @@
 # Recepti
 
-Aplikacija za spremanje recepata za kolače i ispis u PDF za fasciklu.
-Radi na računalu, bez interneta.
-
-## Pokretanje
-
-Dvoklik na `desktop/build/app/Recepti.app`.
-
-Ako je nema, napravi je ovom naredbom:
-
-```bash
-./gradlew :desktop:packageApp
-```
+Aplikacija za spremanje recepata za kolače i ispis za fasciklu.
 
 ## Kako se koristi
 
-1. **+ Novi** i upiši recept
-2. **Spremi** (⌘S)
-3. **Ispis PDF** (⌘P)
+1. Otvori aplikaciju **Recepti**
+2. Klikni **+ Novi** i upiši recept
+3. Klikni **Spremi**
+4. Klikni **Ispis PDF** i isprintaj
 
 Desno se odmah vidi kako će recept izgledati na papiru.
 
-Svi prečaci: gumb **⌨ Prečaci** ili F1.
+## Korisno
 
-## Gdje su recepti
+- **Traži** – upiši naziv kolača ili sastojak, npr. „orasi”
+- **♥ Omiljeni** – samo omiljeni recepti
+- **Drugi pleh…** – preračuna količine za veći ili manji pleh
+- **Popis za kupnju** – označi više recepata i dobiješ popis namirnica
+- **Zbirka PDF** – svi recepti u jednom PDF-u
+- **◐ Tema** – svijetla ili tamna
+- **⌨ Prečaci** – brži rad tipkovnicom
 
-- Recepti: `~/Recepti/recepti/`
-- PDF-ovi: `~/Recepti/izvoz/`
+Recepti se spremaju na računalo, internet nije potreban.

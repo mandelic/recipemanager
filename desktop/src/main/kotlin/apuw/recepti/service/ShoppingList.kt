@@ -1,6 +1,7 @@
 package apuw.recepti.service
 
 import apuw.recepti.model.Ingredient
+import apuw.recepti.model.Nouns
 import apuw.recepti.model.Recipe
 import apuw.recepti.model.Units
 
@@ -31,8 +32,10 @@ object ShoppingList {
         val sums = linkedMapOf<Key, Pair<Double?, MutableSet<String>>>()
         for (recipe in recipes) {
             for (ing in recipe.components.flatMap { it.ingredients }) {
-                val (unit, qty) = normalize(ing)
-                val key = Key(RecipeFilter.fold(ing.name), unit)
+                val (normalizedUnit, qty) = normalize(ing)
+                // "1 kom jaje" i "4 jaja" su ista stvar
+                val unit = if (normalizedUnit == "kom" && Nouns.isCountable(ing.name)) "" else normalizedUnit
+                val key = Key(RecipeFilter.fold(Nouns.lemma(ing.name, ing.unit)), unit)
                 val (prev, used) = sums[key] ?: (null to mutableSetOf())
                 val sum = if (qty == null) prev else (prev ?: 0.0) + qty
                 used += recipe.title
@@ -43,11 +46,11 @@ object ShoppingList {
             recipes
                 .flatMap { r ->
                     r.components.flatMap { it.ingredients }
-                }.associateBy({ RecipeFilter.fold(it.name) }, { it.name })
+                }.associateBy({ RecipeFilter.fold(Nouns.lemma(it.name, it.unit)) }, { Nouns.lemma(it.name, it.unit) })
         return sums
             .map { (key, value) ->
                 val (q, u) = prettify(value.first, key.unit)
-                ShoppingItem(displayNames[key.name] ?: key.name, q, u, value.second.toList())
+                ShoppingItem(Nouns.inflect(displayNames[key.name] ?: key.name, q, u), q, u, value.second.toList())
             }.sortedBy { RecipeFilter.fold(it.name) }
     }
 

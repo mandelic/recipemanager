@@ -2,6 +2,7 @@ package apuw.recepti.export
 
 import apuw.recepti.model.Baking
 import apuw.recepti.model.Ingredient
+import apuw.recepti.model.Nouns
 import apuw.recepti.model.PanSize
 import apuw.recepti.model.Recipe
 import apuw.recepti.model.Units
@@ -42,7 +43,10 @@ object QuantityFormat {
         unit: String,
     ): String = listOfNotNull(q?.let { quantity(it, unit) }, unit.ifBlank { null }?.let { Units.inflect(it, q) }).joinToString(" ")
 
-    fun ingredientText(ing: Ingredient): String = if (ing.note.isBlank()) ing.name else "${ing.name}, ${ing.note}"
+    /** Naziv sastojka složen s količinom: 1 jaje, 3 jaja, 8 jaja. */
+    fun ingredientName(ing: Ingredient): String = Nouns.inflect(ing.name, ing.quantity, ing.unit)
+
+    fun ingredientText(ing: Ingredient): String = ingredientName(ing).let { if (ing.note.isBlank()) it else "$it, ${ing.note}" }
 
     fun minutes(min: Int): String {
         val h = min / 60

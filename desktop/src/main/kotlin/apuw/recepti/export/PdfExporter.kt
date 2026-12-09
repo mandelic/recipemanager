@@ -210,7 +210,7 @@ object PdfExporter {
                     plainCell().apply {
                         phrase =
                             Phrase().apply {
-                                add(Chunk(ing.name, Fonts.body))
+                                add(Chunk(QuantityFormat.ingredientName(ing), Fonts.body))
                                 if (ing.note.isNotBlank()) add(Chunk(", ${ing.note}", Fonts.italic))
                             }
                         paddingBottom = 3f

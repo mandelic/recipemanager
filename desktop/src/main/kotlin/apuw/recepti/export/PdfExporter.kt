@@ -1,5 +1,6 @@
 package apuw.recepti.export
 
+import apuw.recepti.model.Category
 import apuw.recepti.model.Component
 import apuw.recepti.model.Recipe
 import com.lowagie.text.Chunk
@@ -16,6 +17,7 @@ import com.lowagie.text.pdf.PdfPCell
 import com.lowagie.text.pdf.PdfPTable
 import com.lowagie.text.pdf.PdfPageEventHelper
 import com.lowagie.text.pdf.PdfWriter
+import com.lowagie.text.pdf.draw.DottedLineSeparator
 import java.awt.Color
 import java.io.OutputStream
 
@@ -64,7 +66,10 @@ object PdfExporter {
         out: OutputStream,
     ) = exportAll(listOf(recipe), out, withCover = false)
 
-    /** Više recepata u jednom PDF-u; s naslovnicom i popisom recepata po vrsti ako je [withCover]. */
+    /**
+     * Više recepata u jednom PDF-u. S [withCover] dobije naslovnicu s kazalom: recepti su složeni po vrsti
+     * (unutar vrste abecedno) i uz svaki piše stranica na kojoj počinje.
+     */
     fun exportAll(
         recipes: List<Recipe>,
         out: OutputStream,
@@ -72,6 +77,24 @@ object PdfExporter {
         coverTitle: String = "Moji recepti",
     ) {
         require(recipes.isNotEmpty()) { "Nema recepata za ispis" }
+        if (!withCover) {
+            render(recipes, out, null, coverTitle)
+            return
+        }
+        val ordered = CollectionOrder.sort(recipes)
+        // Prvi prolaz samo izmjeri na kojoj stranici počinje koji recept; drugi ispiše kazalo s tim brojevima.
+        val pages = render(ordered, OutputStream.nullOutputStream(), List(ordered.size) { 0 }, coverTitle)
+        render(ordered, out, pages, coverTitle)
+    }
+
+    /** Ispiše recepte; [coverPages] (stranice za kazalo) null znači bez naslovnice. Vraća početnu stranicu svakog recepta. */
+    private fun render(
+        recipes: List<Recipe>,
+        out: OutputStream,
+        coverPages: List<Int>?,
+        coverTitle: String,
+    ): List<Int> {
+        val withCover = coverPages != null
         val doc = Document(PageSize.A4, 2.5f * CM, 1.8f * CM, 1.8f * CM, 2f * CM)
         val writer = PdfWriter.getInstance(doc, out)
         val footer = Footer()
@@ -80,37 +103,68 @@ object PdfExporter {
         doc.addCreator("Recepti")
         doc.open()
 
-        if (withCover) {
+        if (coverPages != null) {
             footer.title = null
-            cover(doc, recipes, coverTitle)
+            cover(doc, recipes, coverPages, coverTitle)
         }
-        recipes.forEachIndexed { i, r ->
-            if (i > 0 || withCover) doc.newPage()
-            footer.title = r.title
-            recipe(doc, writer, r)
-        }
+        val starts =
+            recipes.mapIndexed { i, r ->
+                if (i > 0 || withCover) doc.newPage()
+                footer.title = r.title
+                recipe(doc, writer, r)
+            }
         doc.close()
+        return starts
     }
 
+    /** Naslovnica s kazalom; [recipes] su već složeni po vrsti, [pages] su njihove početne stranice. */
     private fun cover(
         doc: Document,
         recipes: List<Recipe>,
+        pages: List<Int>,
         title: String,
     ) {
         doc.add(Paragraph(title, Fonts.coverTitle).apply { spacingBefore = 5 * CM })
         doc.add(rule(spacingAfter = 18f))
-        recipes.groupBy { it.category }.toSortedMap().forEach { (category, list) ->
-            doc.add(Paragraph(category.label.uppercase(), Fonts.coverCategory).apply { spacingBefore = 10f })
-            list.forEach { doc.add(Paragraph(it.title, Fonts.coverItem).apply { indentationLeft = 10f }) }
+        var category: Category? = null
+        recipes.forEachIndexed { i, r ->
+            if (r.category != category) {
+                category = r.category
+                doc.add(
+                    Paragraph(r.category.label.uppercase(), Fonts.coverCategory).apply {
+                        spacingBefore = 10f
+                        keepTogether = true
+                    },
+                )
+            }
+            doc.add(
+                Paragraph().apply {
+                    indentationLeft = 10f
+                    add(Chunk(r.title, Fonts.coverItem))
+                    add(
+                        Chunk(
+                            DottedLineSeparator().apply {
+                                lineColor = MUTED
+                                gap = 3.5f
+                                lineWidth = 0.9f
+                                offset = 2.5f
+                            },
+                        ),
+                    )
+                    add(Chunk(" ${pages[i]}", Fonts.coverItem))
+                },
+            )
         }
     }
 
+    /** Ispiše jedan recept i vrati stranicu na kojoj počinje. */
     private fun recipe(
         doc: Document,
         writer: PdfWriter,
         r: Recipe,
-    ) {
+    ): Int {
         doc.add(Paragraph(r.title, Fonts.title).apply { spacingAfter = 2f })
+        val startPage = writer.pageNumber
         val tagline =
             listOfNotNull(
                 if (r.favorite) "omiljeni" else null,
@@ -138,6 +192,7 @@ object PdfExporter {
         }
         if (r.tips.isNotBlank()) noteBox(doc, writer, "Savjeti", r.tips)
         if (r.storage.isNotBlank()) noteBox(doc, writer, "Čuvanje", r.storage)
+        return startPage
     }
 
     private fun component(

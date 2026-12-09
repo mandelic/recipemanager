@@ -41,7 +41,7 @@ class ExportService(
     ): Path {
         Files.createDirectories(target.toAbsolutePath().parent)
         when (format) {
-            ExportFormat.TXT -> target.writeText(recipes.joinToString("\n\n\n") { TextExporter.format(it) })
+            ExportFormat.TXT -> target.writeText(CollectionOrder.sort(recipes).joinToString("\n\n\n") { TextExporter.format(it) })
             ExportFormat.PDF -> target.outputStream().use { PdfExporter.exportAll(recipes, it, coverTitle = title) }
         }
         return target

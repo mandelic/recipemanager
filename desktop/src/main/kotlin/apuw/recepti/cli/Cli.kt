@@ -57,7 +57,11 @@ fun runCli(args: Array<String>) {
                 )}",
             )
         }
-        "zbirka" -> println("Spremljeno: ${export.exportCollection(service.list(), format(args.getOrNull(1)))}")
+        "zbirka" -> {
+            val opts = args.drop(1).map { it.lowercase() }
+            val fmt = format(opts.firstOrNull { it == "pdf" || it == "txt" })
+            println("Spremljeno: ${export.exportCollection(service.list(), fmt, combineShort = "zajedno" in opts)}")
+        }
         "kupnja" -> println("Spremljeno: ${export.exportShoppingList(args.drop(1).map(::find))}")
         else -> usage()
     }
@@ -71,7 +75,7 @@ private fun usage() {
           primjeri                      doda dva primjera recepata
           izvoz <naziv> [pdf|txt]       ispis jednog recepta
           pleh <naziv> <š> <d> | <Ø>    PDF preračunat na drugi pleh/kalup
-          zbirka [pdf|txt]              svi recepti u jednoj datoteci
+          zbirka [pdf|txt] [zajedno]    svi recepti u jednoj datoteci ("zajedno": kratki recepti dijele stranicu)
           kupnja <naziv> [<naziv>...]   popis za kupnju
         Podaci: ${AppConfig.default().homeDir}
         """.trimIndent(),

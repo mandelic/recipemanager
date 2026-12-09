@@ -17,7 +17,7 @@ Desno se odmah vidi kako će recept izgledati na papiru.
 - **♥ Omiljeni** – samo omiljeni recepti
 - **Drugi pleh…** – preračuna količine za veći ili manji pleh
 - **Popis za kupnju** – označi više recepata i dobiješ popis namirnica
-- **Zbirka PDF** – svi recepti u jednom PDF-u
+- **Zbirka PDF** – svi recepti u jednom PDF-u, s kazalom; kratki recepti mogu biti zajedno na stranici
 - **◐ Tema** – svijetla ili tamna
 - **⌨ Prečaci** – brži rad tipkovnicom
 

@@ -14,9 +14,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class CollectionIndexTest {
-    private fun pages(recipes: List<Recipe>): List<String> {
+    private fun pages(
+        recipes: List<Recipe>,
+        combineShort: Boolean = false,
+    ): List<String> {
         val out = ByteArrayOutputStream()
-        PdfExporter.exportAll(recipes, out)
+        PdfExporter.exportAll(recipes, out, combineShort = combineShort)
         val reader = PdfReader(out.toByteArray())
         val extractor = PdfTextExtractor(reader)
         return (1..reader.numberOfPages).map { extractor.getTextFromPage(it) }
@@ -67,5 +70,42 @@ class CollectionIndexTest {
             val firstLine = text[page - 1].lines().first { it.isNotBlank() }.trim()
             assertEquals(title, firstLine, "stranica $page")
         }
+    }
+
+    @Test
+    fun `kratki recepti dijele stranicu a nijedan se ne prelomi`() {
+        val recipes =
+            (1..12).map { i ->
+                val size = listOf(2, 4, 8, 14)[i % 4]
+                Recipe(
+                    title = "Keksi ${"%02d".format(i)}",
+                    category = Category.SITNI_KOLACI,
+                    components =
+                        listOf(
+                            Component(
+                                "Tijesto",
+                                ingredients = (1..size).map { Ingredient("sastojak $it", 100.0, "g") },
+                                steps = (1..size / 2).map { "Korak $it." } + "Kraj recepta $i.",
+                            ),
+                        ),
+                )
+            } + SampleRecipes.cupavci
+        val separate = pages(recipes)
+        val combined = pages(recipes, combineShort = true)
+        assertTrue(combined.size < separate.size, "manje stranica: ${combined.size} < ${separate.size}")
+
+        val titles = recipes.map { it.title }.toSet()
+        val entries = index(combined, titles).distinctBy { it.first }
+        assertEquals(titles.size, entries.size)
+        assertTrue(entries.groupBy { it.second }.values.any { it.size > 1 }, "barem dva recepta na istoj stranici")
+        for ((title, page) in entries) {
+            val text = combined[page - 1]
+            assertTrue(text.lines().any { it.trim() == title }, "$title je na stranici $page")
+            val n = title.takeLast(2).toIntOrNull() ?: continue
+            assertTrue("Kraj recepta $n." in text, "$title stane cijeli na stranicu $page")
+        }
+        // u podnožju stranice s više recepata stoje svi nazivi
+        val shared = entries.groupBy { it.second }.entries.first { it.value.size > 1 }
+        assertTrue(shared.value.joinToString("  ·  ") { it.first } in combined[shared.key - 1])
     }
 }

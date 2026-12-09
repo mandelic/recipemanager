@@ -27,6 +27,9 @@ import java.io.OutputStream
  */
 object PdfExporter {
     private const val CM = 28.35f
+
+    /** Prostor koji zauzme crta između dva recepta (razmak + crta + razmak). */
+    private const val SEPARATOR_HEIGHT = 46f
     private val ACCENT = Color(0x8B, 0x4A, 0x2B)
     private val MUTED = Color(0x6B, 0x63, 0x5B)
     private val RULE = Color(0xD9, 0xCC, 0xBD)
@@ -69,33 +72,55 @@ object PdfExporter {
     /**
      * Više recepata u jednom PDF-u. S [withCover] dobije naslovnicu s kazalom: recepti su složeni po vrsti
      * (unutar vrste abecedno) i uz svaki piše stranica na kojoj počinje.
+     * S [combineShort] recept koji cijeli stane u ostatak stranice ide ispod prethodnog umjesto na novu stranicu;
+     * recept se nikad ne prelama na pola zbog toga.
      */
     fun exportAll(
         recipes: List<Recipe>,
         out: OutputStream,
         withCover: Boolean = recipes.size > 1,
         coverTitle: String = "Moji recepti",
+        combineShort: Boolean = false,
     ) {
         require(recipes.isNotEmpty()) { "Nema recepata za ispis" }
+        val ordered = if (withCover) CollectionOrder.sort(recipes) else recipes
+        val heights = if (combineShort) ordered.map(::measure) else null
         if (!withCover) {
-            render(recipes, out, null, coverTitle)
+            render(ordered, out, null, coverTitle, heights)
             return
         }
-        val ordered = CollectionOrder.sort(recipes)
         // Prvi prolaz samo izmjeri na kojoj stranici počinje koji recept; drugi ispiše kazalo s tim brojevima.
-        val pages = render(ordered, OutputStream.nullOutputStream(), List(ordered.size) { 0 }, coverTitle)
-        render(ordered, out, pages, coverTitle)
+        val pages = render(ordered, OutputStream.nullOutputStream(), List(ordered.size) { 0 }, coverTitle, heights)
+        render(ordered, out, pages, coverTitle, heights)
     }
 
-    /** Ispiše recepte; [coverPages] (stranice za kazalo) null znači bez naslovnice. Vraća početnu stranicu svakog recepta. */
+    private fun newDocument(size: Rectangle) = Document(size, 2.5f * CM, 1.8f * CM, 1.8f * CM, 2f * CM)
+
+    /** Visina recepta u točkama, izmjerena na jednoj vrlo dugoj stranici. */
+    private fun measure(r: Recipe): Float {
+        val pageHeight = 30_000f
+        val doc = newDocument(Rectangle(PageSize.A4.width, pageHeight))
+        val writer = PdfWriter.getInstance(doc, OutputStream.nullOutputStream())
+        doc.open()
+        recipe(doc, writer, r, keepHeadingsWithText = false)
+        val used = pageHeight - doc.topMargin() - writer.getVerticalPosition(true)
+        doc.close()
+        return used
+    }
+
+    /**
+     * Ispiše recepte; [coverPages] (stranice za kazalo) null znači bez naslovnice; [heights] (visine recepata)
+     * znači da kratki recepti dijele stranicu. Vraća početnu stranicu svakog recepta.
+     */
     private fun render(
         recipes: List<Recipe>,
         out: OutputStream,
         coverPages: List<Int>?,
         coverTitle: String,
+        heights: List<Float>?,
     ): List<Int> {
         val withCover = coverPages != null
-        val doc = Document(PageSize.A4, 2.5f * CM, 1.8f * CM, 1.8f * CM, 2f * CM)
+        val doc = newDocument(PageSize.A4)
         val writer = PdfWriter.getInstance(doc, out)
         val footer = Footer()
         writer.pageEvent = footer
@@ -104,14 +129,23 @@ object PdfExporter {
         doc.open()
 
         if (coverPages != null) {
-            footer.title = null
+            footer.titles = emptyList()
             cover(doc, recipes, coverPages, coverTitle)
         }
+
+        fun room() = writer.getVerticalPosition(true) - doc.bottom()
         val starts =
             recipes.mapIndexed { i, r ->
-                if (i > 0 || withCover) doc.newPage()
-                footer.title = r.title
-                recipe(doc, writer, r)
+                val height = heights?.get(i)
+                if (height != null && i > 0 && height + SEPARATOR_HEIGHT <= room()) {
+                    doc.add(recipeSeparator())
+                    footer.titles += r.title
+                } else {
+                    if (i > 0 || withCover) doc.newPage()
+                    footer.titles = listOf(r.title)
+                }
+                // Recept za koji znamo da stane do kraja stranice ne smije se prelomiti ni zbog naslova pri dnu.
+                recipe(doc, writer, r, keepHeadingsWithText = height == null || height > room())
             }
         doc.close()
         return starts
@@ -162,7 +196,9 @@ object PdfExporter {
         doc: Document,
         writer: PdfWriter,
         r: Recipe,
+        keepHeadingsWithText: Boolean = true,
     ): Int {
+        val k = keepHeadingsWithText
         doc.add(Paragraph(r.title, Fonts.title).apply { spacingAfter = 2f })
         val startPage = writer.pageNumber
         val tagline =
@@ -184,14 +220,14 @@ object PdfExporter {
             )
         }
 
-        r.components.forEach { component(doc, writer, it) }
+        r.components.forEach { component(doc, writer, it, k) }
 
         if (r.assemblySteps.isNotEmpty()) {
-            heading(doc, writer, "Slaganje i završna obrada")
+            heading(doc, writer, "Slaganje i završna obrada", k)
             doc.add(stepsTable(r.assemblySteps).apply { widthPercentage = 100f })
         }
-        if (r.tips.isNotBlank()) noteBox(doc, writer, "Savjeti", r.tips)
-        if (r.storage.isNotBlank()) noteBox(doc, writer, "Čuvanje", r.storage)
+        if (r.tips.isNotBlank()) noteBox(doc, writer, "Savjeti", r.tips, k)
+        if (r.storage.isNotBlank()) noteBox(doc, writer, "Čuvanje", r.storage, k)
         return startPage
     }
 
@@ -199,8 +235,9 @@ object PdfExporter {
         doc: Document,
         writer: PdfWriter,
         c: Component,
+        keepHeadingsWithText: Boolean,
     ) {
-        heading(doc, writer, c.name)
+        heading(doc, writer, c.name, keepHeadingsWithText)
 
         val left = c.ingredients.takeIf { it.isNotEmpty() }?.let { ingredientsTable(c) }
         val right = mutableListOf<Element>()
@@ -309,8 +346,9 @@ object PdfExporter {
         writer: PdfWriter,
         title: String,
         text: String,
+        keepHeadingsWithText: Boolean,
     ) {
-        heading(doc, writer, title)
+        heading(doc, writer, title, keepHeadingsWithText)
         doc.add(
             PdfPTable(1).apply {
                 widthPercentage = 100f
@@ -330,11 +368,28 @@ object PdfExporter {
         doc: Document,
         writer: PdfWriter,
         text: String,
+        keepWithText: Boolean = true,
     ) {
-        if (writer.getVerticalPosition(true) - doc.bottom() < 4 * CM) doc.newPage()
+        if (keepWithText && writer.getVerticalPosition(true) - doc.bottom() < 4 * CM) doc.newPage()
         doc.add(Paragraph(text, Fonts.heading).apply { spacingBefore = 14f })
         doc.add(rule(spacingAfter = 6f))
     }
+
+    /** Crta između dva recepta na istoj stranici. */
+    private fun recipeSeparator() =
+        PdfPTable(1).apply {
+            widthPercentage = 100f
+            setSpacingBefore(16f)
+            setSpacingAfter(18f)
+            addCell(
+                PdfPCell().apply {
+                    border = Rectangle.BOTTOM
+                    borderColorBottom = ACCENT
+                    borderWidthBottom = 1.2f
+                    fixedHeight = 3f
+                },
+            )
+        }
 
     private fun subheading(text: String) = Paragraph(text, Fonts.subheading).apply { spacingAfter = 4f }
 
@@ -367,7 +422,8 @@ object PdfExporter {
         }
 
     private class Footer : PdfPageEventHelper() {
-        var title: String? = "Recepti"
+        /** Recepti na ovoj stranici; nakon stranice ostaje samo zadnji (on se možda nastavlja). */
+        var titles: List<String> = listOf("Recepti")
 
         override fun onEndPage(
             writer: PdfWriter,
@@ -375,10 +431,18 @@ object PdfExporter {
         ) {
             val cb = writer.directContent
             val y = document.bottom() - 0.9f * CM
-            title?.let {
-                ColumnText.showTextAligned(cb, Element.ALIGN_LEFT, Phrase(it, Fonts.footer), document.left(), y, 0f)
+            if (titles.isNotEmpty()) {
+                ColumnText.showTextAligned(
+                    cb,
+                    Element.ALIGN_LEFT,
+                    Phrase(titles.joinToString("  ·  "), Fonts.footer),
+                    document.left(),
+                    y,
+                    0f,
+                )
             }
             ColumnText.showTextAligned(cb, Element.ALIGN_RIGHT, Phrase("str. ${writer.pageNumber}", Fonts.footer), document.right(), y, 0f)
+            titles = titles.takeLast(1)
         }
     }
 }

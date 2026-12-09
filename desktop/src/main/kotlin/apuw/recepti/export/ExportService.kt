@@ -38,11 +38,20 @@ class ExportService(
         format: ExportFormat,
         target: Path = defaultDir.resolve("moji-recepti.${format.extension}"),
         title: String = "Moji recepti",
+        combineShort: Boolean = false,
     ): Path {
         Files.createDirectories(target.toAbsolutePath().parent)
         when (format) {
             ExportFormat.TXT -> target.writeText(CollectionOrder.sort(recipes).joinToString("\n\n\n") { TextExporter.format(it) })
-            ExportFormat.PDF -> target.outputStream().use { PdfExporter.exportAll(recipes, it, coverTitle = title) }
+            ExportFormat.PDF ->
+                target.outputStream().use {
+                    PdfExporter.exportAll(
+                        recipes,
+                        it,
+                        coverTitle = title,
+                        combineShort = combineShort,
+                    )
+                }
         }
         return target
     }

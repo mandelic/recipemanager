@@ -23,6 +23,7 @@ import javafx.scene.control.Alert
 import javafx.scene.control.Button
 import javafx.scene.control.ButtonBar
 import javafx.scene.control.ButtonType
+import javafx.scene.control.CheckBox
 import javafx.scene.control.ComboBox
 import javafx.scene.control.Dialog
 import javafx.scene.control.Label
@@ -54,6 +55,7 @@ import javafx.util.Duration
 import java.io.File
 import java.nio.file.Files
 import java.util.UUID
+import java.util.prefs.Preferences
 import javax.imageio.ImageIO
 
 class RecipeApp : Application() {
@@ -384,9 +386,36 @@ class RecipeApp : Application() {
     private fun exportCollection() {
         val recipes = list.items.toList()
         if (recipes.isEmpty()) return
+        val combine = askCollectionOptions(recipes.size) ?: return
         val file = chooseFile("moji-recepti.pdf", ExportFormat.PDF) ?: return
-        exporter.exportCollection(recipes, ExportFormat.PDF, file.toPath())
+        exporter.exportCollection(recipes, ExportFormat.PDF, file.toPath(), combineShort = combine)
         exported(file, "${recipes.size} recepata")
+    }
+
+    /** Pita kako složiti zbirku; vraća odabir kvačice ili null ako je odustala. Odabir se pamti. */
+    private fun askCollectionOptions(count: Int): Boolean? {
+        val prefs = Preferences.userNodeForPackage(RecipeApp::class.java)
+        val combine =
+            CheckBox("Kratke recepte stavi zajedno na stranicu").apply {
+                isSelected = prefs.getBoolean("combineShort", false)
+            }
+        val dialog =
+            Dialog<ButtonType>().apply {
+                title = "Zbirka PDF"
+                headerText = "Zbirka od $count ${if (count % 10 == 1 && count % 100 != 11) "recepta" else "recepata"}"
+                initOwner(stage)
+                dialogPane.buttonTypes += listOf(ButtonType.OK, ButtonType.CANCEL)
+                dialogPane.content =
+                    VBox(
+                        8.0,
+                        Label("Na naslovnici je kazalo s brojevima stranica, recepti su složeni po vrsti."),
+                        combine,
+                        Label("Recept ide ispod prethodnog samo ako cijeli stane na ostatak stranice.").apply { styleClass += "hint" },
+                    )
+            }
+        if (dialog.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) return null
+        prefs.putBoolean("combineShort", combine.isSelected)
+        return combine.isSelected
     }
 
     private fun exportShopping() {
